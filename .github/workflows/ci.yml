@@ -15,7 +15,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Provisions the Rust toolchain (with rustfmt/clippy) pinned in mise.toml.
+      # Install the pinned toolchain WITH rustfmt+clippy. mise's rust backend
+      # wraps rustup, so `mise run` reuses this fully-componented toolchain
+      # (rust-toolchain.toml's component list is not honored on bare auto-install).
+      - uses: dtolnay/rust-toolchain@1.85.0
+        with:
+          components: rustfmt, clippy
+
+      # Puts mise on PATH to run the monorepo tasks; rust is already provisioned.
       - uses: jdx/mise-action@v2
 
       - name: Cache cargo
