@@ -2,8 +2,13 @@
 
 Reusable [Claude Code](https://claude.com/claude-code) configuration — skills,
 agents, slash commands, and base settings — shared across every codebase under
-`~/Code/goedelsoup`, plus **`claudesync`**, a small Rust utility that installs
-and upgrades this configuration into individual repos.
+`~/Code/goedelsoup`, plus **`claudesync`**, a small Rust CLI that installs and
+upgrades that configuration into individual repos.
+
+Skills, agents, and commands follow Claude Code's native conventions, so this
+directory works as-is when used as a project's `.claude/` directory or symlinked
+into `~/.claude`. Everything else (the CLI, task config, CI) is ignored by Claude
+Code and just supports developing the library.
 
 ## Layout
 
@@ -12,19 +17,19 @@ and upgrades this configuration into individual repos.
 ├── agents/                # Reusable subagent definitions (*.md with frontmatter)
 ├── skills/                # Reusable skills (one dir each, containing SKILL.md)
 ├── commands/              # Reusable slash commands (*.md)
-├── settings.json          # Base settings to merge into a project
-├── tools/claudesync/      # The Rust sync/upgrade CLI (cargo crate)
-├── justfile               # Task runner: test, lint, validate, install
-└── .github/workflows/     # CI: fmt, clippy, test, coverage, repo validation
+├── settings.json          # Base settings (permission allowlist) to merge into a project
+├── tools/claudesync/      # The Rust sync/upgrade CLI (a cargo crate)
+├── mise.toml              # Task runner + toolchains (mise monorepo mode)
+├── rust-toolchain.toml    # Pinned Rust toolchain (kept in sync with mise.toml)
+├── VERSIONING.md          # How the monorepo's subprojects are versioned
+└── .github/workflows/     # CI: lint, test, repo validation, coverage
 ```
-
-Each `skills/`, `agents/`, and `commands/` entry follows Claude Code's native
-conventions, so the directory works as-is when used as a project's `.claude/`
-directory (or symlinked into `~/.claude`).
 
 ## claudesync
 
-`claudesync` keeps this repo and the codebases that consume it in sync.
+`claudesync` keeps this library and the codebases that consume it in sync. It
+installs components into a target's `.claude/` directory and tells you when they
+have drifted.
 
 ```bash
 # Validate that every component in this repo is well-formed
@@ -36,7 +41,7 @@ claudesync list
 # Install this config into another codebase (symlink mode — instant upgrades)
 claudesync sync ~/Code/goedelsoup/cadenza --mode link
 
-# Install as self-contained copies (tracked by a manifest)
+# ...or as self-contained copies tracked by a manifest
 claudesync sync ~/Code/goedelsoup/cadenza --mode copy
 
 # Show drift between a target and this repo
@@ -46,21 +51,26 @@ claudesync status ~/Code/goedelsoup/cadenza
 claudesync update ~/Code/goedelsoup/cadenza
 ```
 
-- **`--mode link`** symlinks `target/.claude/<component>` back to this repo.
-  Upgrades are a `git pull` away and there is no drift, but the target depends
-  on this repo staying at its path.
-- **`--mode copy`** copies files into the target and records a manifest
-  (`target/.claude/.claudesync-manifest.json`) with SHA-256 hashes so `status`
-  can detect drift and `update` can re-apply cleanly.
+Two install modes, picked with `--mode`:
+
+- **`link`** symlinks `target/.claude/<component>` back to this repo. Upgrades
+  are a `git pull` away and there is no drift — at the cost of the target
+  depending on this repo staying put.
+- **`copy`** copies files into the target and records a manifest
+  (`target/.claude/.claudesync-manifest.json`) of SHA-256 hashes, so `status`
+  can detect local edits and available upgrades, and `update` re-applies cleanly.
+
+Pass `--components skills,agents,commands` to install a subset.
 
 ## Development
 
-This repo prioritizes testing. The `claudesync` CLI has unit and integration
-tests, and the configuration itself is validated in CI.
+This repo prioritizes testing: the `claudesync` CLI has unit and integration
+tests, and the configuration itself is validated in CI on every push.
 
-Tasks and toolchains are managed with [mise](https://mise.jdx.dev). The repo is
-a **monorepo**: each tool under `tools/*` is an independently versioned
-subproject (see [VERSIONING.md](VERSIONING.md)).
+Tasks and toolchains are managed with [mise](https://mise.jdx.dev). The repo
+runs in mise's **monorepo mode** — each tool under `tools/*` is an independently
+versioned subproject (see [VERSIONING.md](VERSIONING.md)), addressed as
+`//tools/<name>:<task>`, with repo-wide tasks under `//:`.
 
 ```bash
 mise install                      # provision the pinned Rust toolchain
@@ -70,7 +80,7 @@ mise run //:validate              # validate this repo's reusable config
 mise run //:ci                    # everything CI runs (lint + test + validate)
 
 mise run //tools/claudesync:test  # one subproject's tests
-mise run //...:test               # fan tests across all subprojects
+mise run //...:test               # fan a task across all subprojects
 ```
 
 From inside `tools/claudesync/` the bare task names also work (`mise run test`).
