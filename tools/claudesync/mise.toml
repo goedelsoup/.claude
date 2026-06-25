@@ -1,0 +1,38 @@
+# claudesync subproject. Tasks run with this directory as cwd, so cargo finds
+# Cargo.toml without `--manifest-path`. Address from the repo root as
+# `mise run //tools/claudesync:<task>`, or run bare names from inside this dir.
+#
+# This package is versioned independently of the repo (see ../../VERSIONING.md);
+# its version of record is the `version` field in Cargo.toml, and releases are
+# tagged `claudesync-v<MAJOR>.<MINOR>.<PATCH>`.
+
+[tasks.build]
+description = "Build the claudesync CLI."
+run = "cargo build"
+
+[tasks.test]
+description = "Run the test suite."
+run = "cargo test"
+
+[tasks.fmt]
+description = "Auto-format Rust code."
+run = "cargo fmt"
+
+[tasks.lint]
+description = "Format check + clippy with warnings as errors."
+run = [
+  "cargo fmt -- --check",
+  "cargo clippy --all-targets -- -D warnings",
+]
+
+[tasks.cov]
+description = "Coverage report (requires cargo-llvm-cov)."
+run = "cargo llvm-cov --summary-only"
+
+[tasks.install]
+description = "Install claudesync into ~/.cargo/bin."
+run = "cargo install --path ."
+
+[tasks.version]
+description = "Print this package's version of record (from Cargo.toml)."
+run = "cargo pkgid | sed 's/.*[#@]/claudesync /'"

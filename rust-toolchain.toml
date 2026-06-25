@@ -1,0 +1,6 @@
+# Pin this repo to a concrete toolchain. Must match the `rust` version in
+# mise.toml (mise installs via rustup but ignores this file's component list).
+# 1.85.0 is the minimum for the edition-2024 dependencies in the tree.
+[toolchain]
+channel = "1.85.0"
+components = ["rustfmt", "clippy"]

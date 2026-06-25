@@ -1,0 +1,31 @@
+# Rust
+/tools/claudesync/target/
+**/*.rs.bk
+*.pdb
+
+# Commit the lockfile for the binary crate (override a global ignore of it).
+!tools/claudesync/Cargo.lock
+
+# Coverage
+/tools/claudesync/lcov.info
+/tools/claudesync/*.profraw
+
+# Claude Code local/runtime state (this repo holds only the *reusable* config)
+settings.local.json
+.claudesync-manifest.json
+/backups/
+/cache/
+/sessions/
+/shell-snapshots/
+/projects/
+/file-history/
+/session-env/
+/plans/
+/ide/
+/downloads/
+history.jsonl
+.last-cleanup
+
+# OS / editor
+.DS_Store
+*.swp

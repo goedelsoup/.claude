@@ -1,0 +1,46 @@
+# mise — host tool versions and project tasks.
+# https://mise.jdx.dev
+#
+# `mise install` provisions the toolchains below. `mise run <task>` runs a task;
+# `mise tasks --all` lists every task in the monorepo. Rust is also pinned by
+# rust-toolchain.toml; the version here must match it.
+
+# Monorepo task mode. Each directory under `config_roots` that holds a
+# `mise.toml` becomes a subproject whose tasks are addressable from the repo
+# root as `//<path>:<task>` — e.g. `mise run //tools/claudesync:test`. Subproject
+# tasks run with their own dir as cwd; root tasks are `//:<task>`.
+# `mise run //...:test` fans a task across every subproject that defines it.
+monorepo_root = true
+
+[settings]
+experimental = true
+
+[monorepo]
+# Subproject roots (directories holding a `mise.toml`); single-level globs only.
+# Each tool/package added under tools/ is its own independently versioned
+# subproject — see VERSIONING.md.
+config_roots = ["tools/*"]
+
+[tools]
+# Shared across all subprojects. mise installs Rust via rustup with its own
+# profile and does NOT apply rust-toolchain.toml's component list, so request
+# rustfmt/clippy here or a clean `mise install` would omit them.
+rust = { version = "1.85.0", components = "rustfmt,clippy" }
+
+# --- Root-level tasks (`//:<task>`) ----------------------------------------
+
+# NB: root tasks must not share a name with a subproject task that is fanned out
+# via `//...:<task>` — `//...` also matches the root, so a root `lint` running
+# `//...:lint` would recurse. Aggregate by fanning to subprojects directly.
+
+[tasks.validate]
+description = "Validate this repo's reusable components."
+run = "cargo run --quiet --manifest-path tools/claudesync/Cargo.toml -- validate --repo ."
+
+[tasks.ci]
+description = "Everything CI runs: lint + test across all subprojects, then validate."
+run = [
+  "mise run //...:lint",
+  "mise run //...:test",
+  "mise run //:validate",
+]
